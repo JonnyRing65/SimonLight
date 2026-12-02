@@ -9,7 +9,7 @@
 // Include Particle Device OS APIs
 #include "Particle.h"
 #include "neopixel.h"
-// ignore the error squigles
+#include <iostream>
 
 // Let Device OS manage the connection to the Particle Cloud
 SYSTEM_MODE(AUTOMATIC);
@@ -21,6 +21,7 @@ SYSTEM_THREAD(ENABLED);
 // View logs with CLI using 'particle serial monitor --follow'
 SerialLogHandler logHandler(LOG_LEVEL_INFO);
 
+using namespace std;
 // setup() runs once, when the device is first turned on
 // These lines of code should appear AFTER the #include statements, and before
 // the setup() function.
@@ -33,47 +34,151 @@ int PIXEL_TYPE = WS2812;
 Adafruit_NeoPixel strip = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TYPE);
 
 int num = 255;
-int ButtonPIN = D3;
 bool ButtonNow;
 bool ButtonLast;
+// ---------- Buttons ----------
+// TODO(you): match your wiring. D3 is the only pin from your tested code;
+// D4 and D5 are placeholders.
+const pin_t RED_BUTTON   = D3;
+const pin_t GREEN_BUTTON = D4;
+const pin_t BLUE_BUTTON  = D5;
+
+// ---------- Levels: each char is the color to light, in order ----------
+// Sample sequences, edit freely. MAX_LEN must be >= your longest level.
+const char EASY[]   = {'R', 'G', 'B', 'G'};
+const char MEDIUM[] = {'R', 'G', 'B', 'G', 'R', 'B'};
+const char HARD[]   = {'B', 'R', 'G', 'G', 'B', 'R', 'R', 'G'};
+const int MAX_LEN = 16;
+static_assert(sizeof(EASY) <= MAX_LEN && sizeof(MEDIUM) <= MAX_LEN && sizeof(HARD) <= MAX_LEN, "raise MAX_LEN");
+
+const char* pattern = nullptr;  // the chosen level
+int patternLen = 0;
+bool gameOver = false;
+
+// ---------- LED output ----------
+// Channel order and pixel positions are exactly as in your tested code:
+// Color(num,0,0) shows green, Color(0,num,0) red, Color(0,0,num) blue;
+// pixel 0 = red, pixel 1 = green, pixel 2 = blue.
+void illuminate(char color, int onMs = 500) {
+  int pixel;
+  uint32_t rgb;
+  switch (color) {
+    case 'R': pixel = 0; rgb = strip.Color(0, num, 0); break;
+    case 'G': pixel = 1; rgb = strip.Color(num, 0, 0); break;
+    case 'B': pixel = 2; rgb = strip.Color(0, 0, num); break;
+    default: return;
+  }
+  strip.setPixelColor(pixel, rgb);
+  strip.show();
+  delay(onMs);
+  strip.setPixelColor(pixel, strip.Color(0, 0, 0));
+  strip.show();
+  delay(250);  // short gap so a repeated color reads as two flashes
+}
+
+// Wait for one button press, debounce it, and wait for release.
+char waitForButton() {
+  const pin_t pins[] = {RED_BUTTON, GREEN_BUTTON, BLUE_BUTTON};
+  const char colors[] = {'R', 'G', 'B'};
+
+  while (true) {
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
+      if (digitalRead(pins[i]) == HIGH) {
+        delay(25);
+        if (digitalRead(pins[i]) == HIGH) {
+          while (digitalRead(pins[i]) == HIGH) {
+            delay(10);
+          }
+          delay(25);
+          return colors[i];
+        }
+      }
+    }
+    delay(10);
+  }
+}
+
+// Read up to `count` button presses into temp[].
+int readSequence(char temp[], int count) {
+  for (int i = 0; i < count; ++i) {
+    temp[i] = waitForButton();
+  }
+  return count;
+}
+
+// The third loop: walk temp[] and expected[] (the level's pattern) together
+// for tempLen entries. Return false at the first mismatch, true if all match.
+bool checkInput(const char expected[], const char temp[], int tempLen) {
+  for(int i = 0; i < tempLen; ++i){
+    if(temp[i] != expected[i]){
+      return false;
+    }
+  }
+  return true;
+}
+
+// Feedback once every round was entered correctly.
+void congratulate() {
+  cout << "Congratulations, you passed this level!" << endl;
+}
+
+// Feedback for a wrong button; the game terminates right after this.
+void handleWrongInput() {
+  cout << "Incorrect button pressed, you lose!" << endl;
+}
+
+// Startup level pick: Blue = easy, Green = medium, Red = hard.
+void selectLevel() {
+  while (pattern == nullptr) {
+    switch (waitForButton()) {
+      case 'B': pattern = EASY;   patternLen = sizeof(EASY);   break;
+      case 'G': pattern = MEDIUM; patternLen = sizeof(MEDIUM); break;
+      case 'R': pattern = HARD;   patternLen = sizeof(HARD);   break;
+    }
+  }
+}
 
 void setup() {
-  pinMode(ButtonPIN, INPUT_PULLDOWN);
+  pinMode(RED_BUTTON, INPUT_PULLDOWN);
+  pinMode(GREEN_BUTTON, INPUT_PULLDOWN);
+  pinMode(BLUE_BUTTON, INPUT_PULLDOWN);
   strip.begin();
-  // Put initialization like pinMode and begin functions here
+  Log.info("Simon ready. Press blue for easy, green for medium, or red for hard.");
 }
 
 // loop() runs over and over again, as quickly as it can execute.
 void loop() {
-  ButtonNow = digitalRead(ButtonPIN);
+  if (gameOver) return;  // terminated: nothing more to run
 
-  if(ButtonNow == HIGH && ButtonLast == LOW) {
-    int PixelColorGreen = strip.Color( num,   0, 0);
-    int PixelColorRed  = strip.Color(   0,  num,   0);
-    int PixelColorBlue = strip.Color(  0,  0,   num);
-    //Do our work here;
-    //Set first pixel to cyan
-    strip.setPixelColor(0, PixelColorRed);
-    //set second pixel to red
-    strip.setPixelColor(1, PixelColorGreen);
-    //set third pixel to Gopher Gold!
-    strip.setPixelColor(2, PixelColorBlue);
-    strip.show();
-    delay(1000);
-    ButtonLast = HIGH;
-  } else if (ButtonNow == LOW && ButtonLast == HIGH) {
-    strip.setPixelColor(0, strip.Color(0, 0, 0));
-    //set second pixel to red
-    strip.setPixelColor(1, strip.Color(0, 0, 0));
-    //set third pixel to Gopher Gold!
-    strip.setPixelColor(2, strip.Color(0, 0, 0));
-    strip.show();
-    ButtonLast = LOW;
+  if(digitalRead(RED_BUTTON) == HIGH){
+    Serial.print("R");
   }
-    //Setup some colors, GRB version
+  
+  selectLevel();
 
-  // Example: Publish event to cloud every 10 seconds. Uncomment the next 3 lines to try it!
-  // Log.info("Sending Hello World to the cloud!");
-  // Particle.publish("Hello world!");
-  // delay( 10 * 1000 ); // milliseconds and blocking - see docs for more info!
+  char temp[MAX_LEN];  // temporary array for the user's repeated sequence
+  int i = 0;           // first iterator: how many steps this round shows
+
+  // First loop: ends when the iterator equals the array length.
+  do {
+    i++;
+
+    // Second loop: play the first i steps of the pattern.
+    for (int j = 0; j < i; j++) {
+      illuminate(pattern[j]);
+    }
+
+    // Prompt the user and store their input in the temporary array.
+    int tempLen = readSequence(temp, i);
+
+    // Third loop (inside checkInput) compares temp[] to the pattern.
+    if (!checkInput(pattern, temp, tempLen)) {
+      handleWrongInput();
+      gameOver = true;  // terminate
+      return;
+    }
+  } while (i != patternLen);
+
+  congratulate();
+  gameOver = true;
 }
