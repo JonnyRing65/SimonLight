@@ -37,14 +37,11 @@ int num = 255;
 bool ButtonNow;
 bool ButtonLast;
 // ---------- Buttons ----------
-// TODO(you): match your wiring. D3 is the only pin from your tested code;
-// D4 and D5 are placeholders.
 const pin_t RED_BUTTON   = D3;
 const pin_t GREEN_BUTTON = D4;
 const pin_t BLUE_BUTTON  = D5;
 
 // ---------- Levels: each char is the color to light, in order ----------
-// Sample sequences, edit freely. MAX_LEN must be >= your longest level.
 const char EASY[]   = {'R', 'G', 'B', 'G'};
 const char MEDIUM[] = {'R', 'G', 'B', 'G', 'R', 'B'};
 const char HARD[]   = {'B', 'R', 'G', 'G', 'B', 'R', 'R', 'G'};
@@ -56,9 +53,6 @@ int patternLen = 0;
 bool gameOver = false;
 
 // ---------- LED output ----------
-// Channel order and pixel positions are exactly as in your tested code:
-// Color(num,0,0) shows green, Color(0,num,0) red, Color(0,0,num) blue;
-// pixel 0 = red, pixel 1 = green, pixel 2 = blue.
 void illuminate(char color, int onMs = 500) {
   int pixel;
   uint32_t rgb;
