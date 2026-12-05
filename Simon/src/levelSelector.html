@@ -1,0 +1,29 @@
+<html>
+  <head>
+    <title>
+      Simon game
+    </title>
+    <h3>
+        Levels
+    </h3>
+  </head>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript" charset="utf-8"> </script>
+  <body>
+  <button onclick="selectLevel('easy')">Level one</button>
+  <button onclick="selectLevel('medium')">Level two</button>
+  <button onclick="selectLevel('hard')">Level three</button>
+    <script>
+      var deviceID = "0a10aced202194944a0c4f8c";
+      var accessToken = "33607d8a4bf5fc4ee8f533db7a08fb5222574538";
+      var baseURL = "https://api.particle.io/v1/devices/"
+      function selectLevel(level) {
+      $.ajax({
+        url: baseURL + deviceID + "/selectLevel",
+        method: "POST",
+        headers: { "Authorization": "Bearer " + accessToken },
+        data: { arg: level }
+      });
+    }
+    </script>
+  </body>
+</html>

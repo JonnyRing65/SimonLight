@@ -131,30 +131,44 @@ void handleWrongInput() {
   Log.info("Incorrect button pressed, you lose!");
 }
 
-// Startup level pick: Blue = easy, Green = medium, Red = hard.
-void selectLevel() {
-  while (pattern == nullptr) {
-    switch (waitForButton()) {
-      case 'B': pattern = EASY;   patternLen = sizeof(EASY);   break;
-      case 'G': pattern = MEDIUM; patternLen = sizeof(MEDIUM); break;
-      case 'R': pattern = HARD;   patternLen = sizeof(HARD);   break;
-    }
+// Called by the Particle Cloud function; returns -1 for invalid/repeated requests.
+int selectLevel(String level) {
+  if (pattern != nullptr || gameOver) {
+    return -1;
   }
+
+  if (level == "easy") {
+    pattern = EASY;
+    patternLen = sizeof(EASY);
+  } else if (level == "medium") {
+    pattern = MEDIUM;
+    patternLen = sizeof(MEDIUM);
+  } else if (level == "hard") {
+    pattern = HARD;
+    patternLen = sizeof(HARD);
+  } else {
+    return -1;
+  }
+
+  Log.info("Selected %s level.", level.c_str());
+  return 1;
 }
 
 void setup() {
+  Particle.function("selectLevel", selectLevel);
   pinMode(RED_BUTTON, INPUT_PULLDOWN);
   pinMode(GREEN_BUTTON, INPUT_PULLDOWN);
   pinMode(BLUE_BUTTON, INPUT_PULLDOWN);
   strip.begin();
-  Log.info("Simon ready. Press blue for easy, green for medium, or red for hard.");
+  if (!Particle.function("selectLevel", selectLevel)) {
+    Log.error("Failed to register selectLevel cloud function.");
+  }
+  Log.info("Simon ready. Choose a level from the level selector.");
 }
 
 // loop() runs over and over again, as quickly as it can execute.
 void loop() {
-  if (gameOver) return;  // terminated: nothing more to run
-  
-  selectLevel();
+  if (gameOver || pattern == nullptr) return;
 
   char temp[MAX_LEN];  // temporary array for the user's repeated sequence
   int i = 0;           // first iterator: how many steps this round shows
