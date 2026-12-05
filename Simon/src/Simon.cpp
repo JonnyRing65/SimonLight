@@ -9,7 +9,6 @@
 // Include Particle Device OS APIs
 #include "Particle.h"
 #include "neopixel.h"
-#include <iostream>
 
 // Let Device OS manage the connection to the Particle Cloud
 SYSTEM_MODE(AUTOMATIC);
@@ -21,7 +20,6 @@ SYSTEM_THREAD(ENABLED);
 // View logs with CLI using 'particle serial monitor --follow'
 SerialLogHandler logHandler(LOG_LEVEL_INFO);
 
-using namespace std;
 // setup() runs once, when the device is first turned on
 // These lines of code should appear AFTER the #include statements, and before
 // the setup() function.
@@ -34,8 +32,7 @@ int PIXEL_TYPE = WS2812;
 Adafruit_NeoPixel strip = Adafruit_NeoPixel(PIXEL_COUNT, PIXEL_PIN, PIXEL_TYPE);
 
 int num = 255;
-bool ButtonNow;
-bool ButtonLast;
+
 // ---------- Buttons ----------
 const pin_t RED_BUTTON   = D3;
 const pin_t GREEN_BUTTON = D4;
@@ -113,12 +110,12 @@ bool checkInput(const char expected[], const char temp[], int tempLen) {
 
 // Feedback once every round was entered correctly.
 void congratulate() {
-  cout << "Congratulations, you passed this level!" << endl;
+  Log.info("Congratulations, you passed this level!");
 }
 
 // Feedback for a wrong button; the game terminates right after this.
 void handleWrongInput() {
-  cout << "Incorrect button pressed, you lose!" << endl;
+  Log.info("Incorrect button pressed, you lose!");
 }
 
 // Startup level pick: Blue = easy, Green = medium, Red = hard.
