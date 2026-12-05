@@ -108,9 +108,22 @@ bool checkInput(const char expected[], const char temp[], int tempLen) {
   return true;
 }
 
-// Feedback once every round was entered correctly.
+// Blinks sharply every time when successful
 void congratulate() {
   Log.info("Congratulations, you passed this level!");
+  strip.setPixelColor(0, strip.Color(0, 255, 0));
+  strip.show();
+  strip.setPixelColor(1, strip.Color(255, 0, 0));
+  strip.show();
+  strip.setPixelColor(2, strip.Color(0, 0, 255));
+  strip.show();
+  delay(20);
+  strip.setPixelColor(0, strip.Color(0, 0, 0));
+  strip.show();
+  strip.setPixelColor(1, strip.Color(0, 0, 0));
+  strip.show();
+  strip.setPixelColor(2, strip.Color(0, 0, 0));
+  strip.show();
 }
 
 // Feedback for a wrong button; the game terminates right after this.
