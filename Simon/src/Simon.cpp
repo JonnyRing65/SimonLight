@@ -108,27 +108,35 @@ bool checkInput(const char expected[], const char temp[], int tempLen) {
   return true;
 }
 
+void blink(int blinks, int ms = 20){
+  for(int i = 0; i < blinks; ++i){
+    strip.setPixelColor(0, strip.Color(0, 255, 0));
+    strip.show();
+    strip.setPixelColor(1, strip.Color(255, 0, 0));
+    strip.show();
+    strip.setPixelColor(2, strip.Color(0, 0, 255));
+    strip.show();
+    delay(ms);
+    strip.setPixelColor(0, strip.Color(0, 0, 0));
+    strip.show();
+    strip.setPixelColor(1, strip.Color(0, 0, 0));
+    strip.show();
+    strip.setPixelColor(2, strip.Color(0, 0, 0));
+    strip.show();
+    delay(ms);
+  }
+}
+
 // Blinks sharply every time when successful
 void congratulate() {
   Log.info("Congratulations, you passed this level!");
-  strip.setPixelColor(0, strip.Color(0, 255, 0));
-  strip.show();
-  strip.setPixelColor(1, strip.Color(255, 0, 0));
-  strip.show();
-  strip.setPixelColor(2, strip.Color(0, 0, 255));
-  strip.show();
-  delay(20);
-  strip.setPixelColor(0, strip.Color(0, 0, 0));
-  strip.show();
-  strip.setPixelColor(1, strip.Color(0, 0, 0));
-  strip.show();
-  strip.setPixelColor(2, strip.Color(0, 0, 0));
-  strip.show();
+  blink(10);
 }
 
 // Feedback for a wrong button; the game terminates right after this.
 void handleWrongInput() {
   Log.info("Incorrect button pressed, you lose!");
+  blink(1);
 }
 
 // Called by the Particle Cloud function; returns -1 for invalid/repeated requests.
