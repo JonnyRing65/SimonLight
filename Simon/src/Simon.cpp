@@ -140,10 +140,6 @@ void setup() {
 // loop() runs over and over again, as quickly as it can execute.
 void loop() {
   if (gameOver) return;  // terminated: nothing more to run
-
-  if(digitalRead(RED_BUTTON) == HIGH){
-    Serial.print("R");
-  }
   
   selectLevel();
 
