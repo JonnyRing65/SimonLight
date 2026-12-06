@@ -85,8 +85,8 @@
 
   <section class="card">
     <details id="setup">
-      <summary>Device setup (access token)</summary>
-      <p class="sub" style="margin-top:12px">Saved only in this browser. Never commit the token to GitHub.</p>
+      <summary>Device setup (optional override)</summary>
+      <p class="sub" style="margin-top:12px">Leave blank to use the built-in device ID and token. Anything entered here is saved only in this browser.</p>
       <div class="row" style="margin-bottom:8px"><input id="devId" placeholder="Device ID"></div>
       <div class="row"><input id="tok" placeholder="Access token" type="password">
         <button id="save">Save &amp; connect</button></div>
@@ -97,13 +97,22 @@
 <script>
   const API = "https://api.particle.io/v1/devices/";
   const $ = (id) => document.getElementById(id);
-  // Device ID is not a secret on its own (useless without a token), so it can live in the repo.
   const DEFAULT_DEVICE_ID = "0a10aced202194944a0c4f8c";
+  // WARNING: this repo is public. Anyone who reads this line can control the device and
+  // the Particle account that owns it. Revoke this token after the showcase
+  // (particle token revoke <token>) and replace it with a new one if needed.
+  const DEFAULT_ACCESS_TOKEN = "33607d8a4bf5fc4ee8f533db7a08fb5222574538";
+  // A device ID / token typed into "Device setup" overrides the defaults in this browser.
   let deviceID = localStorage.getItem("simon.deviceID") || DEFAULT_DEVICE_ID;
-  let token    = localStorage.getItem("simon.token") || "";
+  let token    = localStorage.getItem("simon.token") || DEFAULT_ACCESS_TOKEN;
   let currentLevel = null;
   let lastRound = 0;
   let stream = null;
+
+  // Must match LED_ON_MS / LED_GAP_MS in Simon.cpp so the pads keep the board's rhythm.
+  const LED_ON_MS = 500;
+  const LED_GAP_MS = 250;
+  let playback = [];  // timers for the pad sequence currently playing
 
   // ---------- UI helpers ----------
   function setConn(ok, text) {
@@ -114,11 +123,22 @@
   function lockLevels(locked) {
     document.querySelectorAll(".levels button").forEach(b => b.disabled = locked);
   }
-  function flashPad(color) {
-    const pad = $("pad-" + color);
-    if (!pad) return;
-    pad.classList.add("on");
-    setTimeout(() => pad.classList.remove("on"), 300);
+  function clearPads() {
+    playback.forEach(clearTimeout);
+    playback = [];
+    document.querySelectorAll(".pad").forEach(p => p.classList.remove("on"));
+  }
+  // Light the pads in the same order and timing as the board's LEDs.
+  function playSequence(seq, done) {
+    clearPads();
+    const step = LED_ON_MS + LED_GAP_MS;
+    [...seq].forEach((color, i) => {
+      const pad = $("pad-" + color);
+      if (!pad) return;
+      playback.push(setTimeout(() => pad.classList.add("on"), i * step));
+      playback.push(setTimeout(() => pad.classList.remove("on"), i * step + LED_ON_MS));
+    });
+    playback.push(setTimeout(done, seq.length * step));
   }
 
   // ---------- Cloud function call ----------
@@ -144,7 +164,7 @@
         currentLevel = level; lastRound = 0;
         show("Get ready", level.toUpperCase() + " — watch the lights!");
       } else {
-        show("Busy", "A game is already running or finished. Press “Play again”.");
+        show("Busy", "A game is still running. Finish it or press “Play again”.");
         lockLevels(false);
       }
     } catch (e) {
@@ -154,34 +174,50 @@
   }
 
   async function resetDevice() {
+    clearPads();
     try {
       await callFunction("reset");
       currentLevel = null; lastRound = 0;
       show("Ready", "Choose a level.");
-      lockLevels(false);
     } catch (e) {
       show("Error", "Reset failed: " + e.message);
     }
+    lockLevels(false);
   }
 
   // ---------- Live events from the device ----------
-  // Firmware publishes event name "simon" with data like:
-  //   "round=3"  "input=1"  "show=R"  "press=G"  "win"  "fail=4"  "timeout=4"
+  // Firmware (Simon.cpp, report()) publishes event "simon" with data:
+  //   "start=easy"  game began (sets the level, even if started from another browser)
+  //   "show=RGBG"   this round's sequence; its length is the round number
+  //   "win=4"  "fail=3"  "timeout=3"  "abort"
   function handleEvent(data) {
-    const [key, val] = data.split("=");
+    const [key, val = ""] = data.split("=");
     switch (key) {
-      case "round": lastRound = +val; show("Round " + val, "Memorize the sequence…"); break;
-      case "input": show("Round " + lastRound, "Your turn — repeat it!"); break;
+      case "start":
+        currentLevel = val; lastRound = 0;
+        lockLevels(true);
+        show("Get ready", val.toUpperCase() + " — watch the lights!");
+        break;
       case "show":
-      case "press": flashPad(val); break;
+        lastRound = val.length;
+        show("Round " + lastRound, "Memorize the sequence…");
+        playSequence(val, () => show("Round " + lastRound, "Your turn — repeat it!"));
+        break;
       case "win":
-        show("🎉 Cleared!", "All rounds correct.");
-        saveScore(lastRound, true); lockLevels(false); break;
+        clearPads();
+        show("🎉 Cleared!", "All " + val + " rounds correct.");
+        saveScore(+val, true); lockLevels(false); break;
       case "fail":
       case "timeout":
+        clearPads();
         show(key === "fail" ? "Wrong button" : "Too slow",
-             "Reached round " + val + ". Press “Play again”.");
-        saveScore(+val - 1, false); break;
+             "Cleared " + (+val - 1) + " round(s). Pick a level to play again.");
+        saveScore(+val - 1, false); lockLevels(false); break;
+      case "abort":
+        clearPads();
+        currentLevel = null;
+        show("Ready", "Game stopped. Choose a level.");
+        lockLevels(false); break;
     }
   }
 
@@ -226,7 +262,8 @@
     b.addEventListener("click", () => selectLevel(b.dataset.level)));
   $("reset").addEventListener("click", resetDevice);
   $("save").addEventListener("click", () => {
-    deviceID = $("devId").value.trim() || DEFAULT_DEVICE_ID; token = $("tok").value.trim();
+    deviceID = $("devId").value.trim() || DEFAULT_DEVICE_ID;
+    token = $("tok").value.trim() || DEFAULT_ACCESS_TOKEN;
     localStorage.setItem("simon.deviceID", deviceID);
     localStorage.setItem("simon.token", token);
     $("setup").open = false;
