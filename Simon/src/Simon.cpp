@@ -73,9 +73,11 @@ char waitForButton() {
   const char colors[] = {'R', 'G', 'B'};
 
   while (true) {
-    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) { 
+    // the condition of the for loop takes the size of the array (6 bytes)
+    // and then divides it by the first element which is 2 bytes to get the size of the array
       if (digitalRead(pins[i]) == HIGH) {
-        delay(25);
+        delay(25); // this is for ruling out a bounce potentially occuring on the button
         if (digitalRead(pins[i]) == HIGH) {
           while (digitalRead(pins[i]) == HIGH) {
             delay(10);
@@ -174,7 +176,6 @@ void setup() {
   Log.info("Simon ready. Choose a level from the level selector.");
 }
 
-// loop() runs over and over again, as quickly as it can execute.
 void loop() {
   if (gameOver || pattern == nullptr) return;
 
@@ -190,10 +191,8 @@ void loop() {
       illuminate(pattern[j]);
     }
 
-    // Prompt the user and store their input in the temporary array.
     int tempLen = readSequence(temp, i);
 
-    // Third loop (inside checkInput) compares temp[] to the pattern.
     if (!checkInput(pattern, temp, tempLen)) {
       handleWrongInput();
       gameOver = true;  // terminate
