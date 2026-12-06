@@ -24,7 +24,7 @@ SerialLogHandler logHandler(LOG_LEVEL_INFO);
 // These lines of code should appear AFTER the #include statements, and before
 // the setup() function.
 // IMPORTANT: Set pixel COUNT, PIN and TYPE
-int PIXEL_COUNT = 3;
+int PIXEL_COUNT = 4;
 #define PIXEL_PIN SPI // Only use SPI or SPI1 on Photon 2 (SPI is MO or S0 pin; SPI1 is D2)
 // NOTE: On the Photon 2, this must be a compiler constant!
 int PIXEL_TYPE = WS2812;
@@ -37,11 +37,12 @@ int num = 255;
 const pin_t RED_BUTTON   = D3;
 const pin_t GREEN_BUTTON = D4;
 const pin_t BLUE_BUTTON  = D5;
+const pin_t YELLOW_BUTTON = D7;
 
 // ---------- Levels: each char is the color to light, in order ----------
-const char EASY[]   = {'R', 'G', 'B', 'G'};
-const char MEDIUM[] = {'R', 'G', 'B', 'G', 'R', 'B'};
-const char HARD[]   = {'B', 'R', 'G', 'G', 'B', 'R', 'R', 'G'};
+const char EASY[]   = {'R', 'G', 'B', 'Y', 'G'};
+const char MEDIUM[] = {'R', 'G', 'B', 'Y', 'B', 'G', 'R', 'B'};
+const char HARD[]   = {'B', 'R', 'G', 'G', 'Y', 'B', 'R', 'R', 'Y', 'G'};
 const int MAX_LEN = 16;
 static_assert(sizeof(EASY) <= MAX_LEN && sizeof(MEDIUM) <= MAX_LEN && sizeof(HARD) <= MAX_LEN, "raise MAX_LEN");
 
@@ -57,6 +58,7 @@ void illuminate(char color, int onMs = 500) {
     case 'R': pixel = 0; rgb = strip.Color(0, num, 0); break;
     case 'G': pixel = 1; rgb = strip.Color(num, 0, 0); break;
     case 'B': pixel = 2; rgb = strip.Color(0, 0, num); break;
+    case 'Y': pixel = 3; rgb = strip.Color(255, 255, 0); break;
     default: return;
   }
   strip.setPixelColor(pixel, rgb);
@@ -69,11 +71,11 @@ void illuminate(char color, int onMs = 500) {
 
 // Wait for one button press, debounce it, and wait for release.
 char waitForButton() {
-  const pin_t pins[] = {RED_BUTTON, GREEN_BUTTON, BLUE_BUTTON};
-  const char colors[] = {'R', 'G', 'B'};
+  const pin_t pins[] = {RED_BUTTON, GREEN_BUTTON, BLUE_BUTTON, YELLOW_BUTTON};
+  const char colors[] = {'R', 'G', 'B', 'Y'};
 
   while (true) {
-    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) { 
+    for (size_t i = 0; i < 4; ++i) { 
     // the condition of the for loop takes the size of the array (6 bytes)
     // and then divides it by the first element which is 2 bytes to get the size of the array
       if (digitalRead(pins[i]) == HIGH) {
@@ -118,12 +120,16 @@ void blink(int blinks, int ms = 20){
     strip.show();
     strip.setPixelColor(2, strip.Color(0, 0, 255));
     strip.show();
+    strip.setPixelColor(3, strip.Color(255, 255, 0));
+    strip.show();
     delay(ms);
     strip.setPixelColor(0, strip.Color(0, 0, 0));
     strip.show();
     strip.setPixelColor(1, strip.Color(0, 0, 0));
     strip.show();
     strip.setPixelColor(2, strip.Color(0, 0, 0));
+    strip.show();
+    strip.setPixelColor(3, strip.Color(0, 0, 0));
     strip.show();
     delay(ms);
   }
@@ -169,11 +175,17 @@ void setup() {
   pinMode(RED_BUTTON, INPUT_PULLDOWN);
   pinMode(GREEN_BUTTON, INPUT_PULLDOWN);
   pinMode(BLUE_BUTTON, INPUT_PULLDOWN);
+  pinMode(YELLOW_BUTTON, INPUT_PULLDOWN);
   strip.begin();
   if (!Particle.function("selectLevel", selectLevel)) {
     Log.error("Failed to register selectLevel cloud function.");
   }
   Log.info("Simon ready. Choose a level from the level selector.");
+}
+
+void endGame() {
+  pattern = nullptr;   // allows selectLevel() to accept a new level
+  patternLen = 0;
 }
 
 void loop() {
@@ -195,11 +207,11 @@ void loop() {
 
     if (!checkInput(pattern, temp, tempLen)) {
       handleWrongInput();
-      gameOver = true;  // terminate
+      endGame();  // terminate
       return;
     }
   } while (i != patternLen);
 
   congratulate();
-  gameOver = true;
+  endGame();
 }
