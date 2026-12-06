@@ -58,7 +58,7 @@ void illuminate(char color, int onMs = 500) {
     case 'R': pixel = 0; rgb = strip.Color(0, num, 0); break;
     case 'G': pixel = 1; rgb = strip.Color(num, 0, 0); break;
     case 'B': pixel = 2; rgb = strip.Color(0, 0, num); break;
-    case 'Y': pixel = 3; rgb = strip.Color(255, 255, 0); break;
+    case 'Y': pixel = 3; rgb = strip.Color(num, num, 0); break;
     default: return;
   }
   strip.setPixelColor(pixel, rgb);
@@ -75,7 +75,7 @@ char waitForButton() {
   const char colors[] = {'R', 'G', 'B', 'Y'};
 
   while (true) {
-    for (size_t i = 0; i < 4; ++i) { 
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) { 
     // the condition of the for loop takes the size of the array (6 bytes)
     // and then divides it by the first element which is 2 bytes to get the size of the array
       if (digitalRead(pins[i]) == HIGH) {
