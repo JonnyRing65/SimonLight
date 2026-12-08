@@ -5,275 +5,249 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simon Memory Test</title>
   <style>
-    :root { --bg:#111418; --card:#1c2128; --text:#e8eaed; --muted:#9aa0a6;
-            --red:#e5484d; --green:#30a46c; --blue:#3e63dd; --yellow:#f5d90a; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-           background:var(--bg); color:var(--text); display:flex; justify-content:center; }
-    main { width:100%; max-width:760px; padding:24px; }
-    h1 { margin:0 0 4px; font-size:2rem; }
-    .sub { color:var(--muted); margin:0 0 24px; }
-    .card { background:var(--card); border-radius:12px; padding:20px; margin-bottom:16px; }
-    .card h2 { margin:0 0 12px; font-size:1.1rem; color:var(--muted); font-weight:600; }
-    .levels { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-    button { font:inherit; border:0; border-radius:10px; padding:14px; cursor:pointer;
-             background:#2b323b; color:var(--text); }
-    button:hover:not(:disabled) { background:#38414c; }
-    button:disabled { opacity:.4; cursor:not-allowed; }
-    .levels button b { display:block; font-size:1.15rem; }
-    .levels button span { color:var(--muted); font-size:.85rem; }
-    #reset { width:100%; margin-top:12px; background:#3a2a2a; }
-    .status { display:flex; align-items:center; gap:10px; }
-    .dot { width:10px; height:10px; border-radius:50%; background:#666; }
-    .dot.ok { background:var(--green); } .dot.bad { background:var(--red); }
-    #big { font-size:2.4rem; font-weight:700; margin:8px 0 0; min-height:3rem; }
-    #msg { color:var(--muted); min-height:1.3em; }
-    .pads { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px; }
-    .pad { height:56px; border-radius:10px; opacity:.25; transition:opacity .08s; }
-    .pad.on { opacity:1; }
-    table { width:100%; border-collapse:collapse; }
-    td, th { text-align:left; padding:6px 4px; border-bottom:1px solid #2b323b; }
-    th { color:var(--muted); font-weight:500; }
-    .row { display:flex; gap:8px; }
-    input { font:inherit; flex:1; padding:10px; border-radius:8px; border:1px solid #333;
-            background:#0d1014; color:var(--text); min-width:0; }
-    details summary { cursor:pointer; color:var(--muted); }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
+           display: flex; justify-content: center; }
+    main { width: 100%; max-width: 720px; padding: 24px; }
+    .card { background: #1c2128; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    h2 { margin: 0 0 12px; font-size: 1rem; color: #9aa0a6; }
+    input, button { font: inherit; padding: 12px; border-radius: 8px; border: 0; }
+    input { width: 100%; box-sizing: border-box; background: #0d1014; color: inherit; border: 1px solid #333; }
+    button { background: #2b323b; color: inherit; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    #status { font-size: 2.2rem; font-weight: 700; }
+    #detail, #conn, .muted { color: #9aa0a6; }
+    .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+    .pad { height: 60px; border-radius: 10px; opacity: .2; }
+    .pad.on { opacity: 1; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #2b323b; }
   </style>
 </head>
 <body>
 <main>
   <h1>Simon Memory Test</h1>
-  <p class="sub">Watch the light sequence, then repeat it on the buttons.</p>
+  <p class="muted">Watch the light sequence, then repeat it on the buttons.</p>
 
   <section class="card">
-    <h2>Player</h2>
-    <div class="row">
-      <input id="player" placeholder="Your name (for the leaderboard)" maxlength="20">
-    </div>
+    <h2>1. Enter your name</h2>
+    <input id="name" maxlength="20" placeholder="Your name">
   </section>
 
   <section class="card">
-    <h2>Choose a level</h2>
+    <h2>2. Choose a level</h2>
     <div class="levels">
-      <button data-level="easy"><b>Easy</b><span>4 steps</span></button>
-      <button data-level="medium"><b>Medium</b><span>6 steps</span></button>
-      <button data-level="hard"><b>Hard</b><span>8 steps</span></button>
+      <button data-level="easy">Easy (5)</button>
+      <button data-level="medium">Medium (8)</button>
+      <button data-level="hard">Hard (10)</button>
     </div>
-    <button id="reset">Play again (reset device)</button>
   </section>
 
   <section class="card">
-    <h2>Live status</h2>
-    <div class="status"><div id="dot" class="dot"></div><span id="conn">Not connected</span></div>
-    <div id="big">—</div>
-    <div id="msg"></div>
+    <h2>Live status <span id="conn">· connecting…</span></h2>
+    <div id="status">Ready</div>
+    <div id="detail">Enter your name and choose a level.</div>
     <div class="pads">
-      <div class="pad" id="pad-R" style="background:var(--red)"></div>
-      <div class="pad" id="pad-G" style="background:var(--green)"></div>
-      <div class="pad" id="pad-B" style="background:var(--blue)"></div>
-      <div class="pad" id="pad-Y" style="background:var(--yellow)"></div>
+      <div class="pad" id="pad-R" style="background:#e5484d"></div>
+      <div class="pad" id="pad-G" style="background:#30a46c"></div>
+      <div class="pad" id="pad-B" style="background:#3e63dd"></div>
+      <div class="pad" id="pad-Y" style="background:#f5d90a"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Leaderboard</h2>
+    <h2>Leaderboard (top 10)</h2>
     <table>
-      <thead><tr><th>#</th><th>Name</th><th>Level</th><th>Rounds</th></tr></thead>
+      <thead><tr><th>#</th><th>Name</th><th>Level</th><th>Score</th><th>Date</th></tr></thead>
       <tbody id="board"></tbody>
     </table>
   </section>
 
   <section class="card">
-    <details id="setup">
-      <summary>Device setup (optional override)</summary>
-      <p class="sub" style="margin-top:12px">Leave blank to use the built-in device ID and token. Anything entered here is saved only in this browser.</p>
-      <div class="row" style="margin-bottom:8px"><input id="devId" placeholder="Device ID"></div>
-      <div class="row"><input id="tok" placeholder="Access token" type="password">
-        <button id="save">Save &amp; connect</button></div>
-    </details>
+    <h2>Memory data (all games)</h2>
+    <table>
+      <thead><tr><th>Level</th><th>Games</th><th>Average</th><th>Median</th><th>Completed level</th></tr></thead>
+      <tbody id="stats"></tbody>
+    </table>
+    <p class="muted">Score = longest sequence repeated correctly.
+      Compare averages within one level only: a level's length caps its score.</p>
+    <p><button id="export">Download CSV</button> <button id="clear">Clear all scores</button></p>
   </section>
 </main>
 
 <script>
-  const API = "https://api.particle.io/v1/devices/";
+  // ===== Settings =====
+  const DEVICE_ID = "0a10aced202194944a0c4f8c";
+  // WARNING: this repo is public, so this token is public too. It gives full control of the
+  // Particle account. Revoke it after the showcase: particle token revoke <token>
+  const TOKEN = "33607d8a4bf5fc4ee8f533db7a08fb5222574538";
+  const API = "https://api.particle.io/v1/devices/" + DEVICE_ID;
+  const LED_ON_MS = 500, LED_GAP_MS = 250;  // must match Simon.cpp
+  const LEVEL_LENGTH = { easy: 5, medium: 8, hard: 10 };  // must match Simon.cpp
+  const STORAGE_KEY = "simon.scores";
+
   const $ = (id) => document.getElementById(id);
-  const DEFAULT_DEVICE_ID = "0a10aced202194944a0c4f8c";
-  // WARNING: this repo is public. Anyone who reads this line can control the device and
-  // the Particle account that owns it. Revoke this token after the showcase
-  // (particle token revoke <token>) and replace it with a new one if needed.
-  const DEFAULT_ACCESS_TOKEN = "33607d8a4bf5fc4ee8f533db7a08fb5222574538";
-  // A device ID / token typed into "Device setup" overrides the defaults in this browser.
-  let deviceID = localStorage.getItem("simon.deviceID") || DEFAULT_DEVICE_ID;
-  let token    = localStorage.getItem("simon.token") || DEFAULT_ACCESS_TOKEN;
-  let currentLevel = null;
-  let lastRound = 0;
-  let stream = null;
+  const levelButtons = document.querySelectorAll("[data-level]");
+  let game = null;      // the game in progress: { name, level }
+  let padTimers = [];
 
-  // Must match LED_ON_MS / LED_GAP_MS in Simon.cpp so the pads keep the board's rhythm.
-  const LED_ON_MS = 500;
-  const LED_GAP_MS = 250;
-  let playback = [];  // timers for the pad sequence currently playing
+  // ===== Screen helpers =====
+  function setStatus(big, small) {
+    $("status").textContent = big;
+    $("detail").textContent = small;
+  }
 
-  // ---------- UI helpers ----------
-  function setConn(ok, text) {
-    $("dot").className = "dot " + (ok ? "ok" : "bad");
-    $("conn").textContent = text;
+  function setPlaying(playing) {
+    levelButtons.forEach(b => b.disabled = playing);
+    $("name").disabled = playing;
   }
-  function show(big, msg = "") { $("big").textContent = big; $("msg").textContent = msg; }
-  function lockLevels(locked) {
-    document.querySelectorAll(".levels button").forEach(b => b.disabled = locked);
-  }
-  function clearPads() {
-    playback.forEach(clearTimeout);
-    playback = [];
-    document.querySelectorAll(".pad").forEach(p => p.classList.remove("on"));
-  }
-  // Light the pads in the same order and timing as the board's LEDs.
-  function playSequence(seq, done) {
-    clearPads();
+
+  // Light the pads in the same order and rhythm as the board's LEDs.
+  function playPads(sequence) {
+    padTimers.forEach(clearTimeout);
+    padTimers = [];
     const step = LED_ON_MS + LED_GAP_MS;
-    [...seq].forEach((color, i) => {
+    [...sequence].forEach((color, i) => {
       const pad = $("pad-" + color);
-      if (!pad) return;
-      playback.push(setTimeout(() => pad.classList.add("on"), i * step));
-      playback.push(setTimeout(() => pad.classList.remove("on"), i * step + LED_ON_MS));
+      padTimers.push(setTimeout(() => pad.classList.add("on"), i * step));
+      padTimers.push(setTimeout(() => pad.classList.remove("on"), i * step + LED_ON_MS));
     });
-    playback.push(setTimeout(done, seq.length * step));
+    padTimers.push(setTimeout(() => setStatus("Round " + sequence.length, "Your turn — repeat it!"),
+                              sequence.length * step));
   }
 
-  // ---------- Cloud function call ----------
-  // Returns the function's return_value, or throws on network/HTTP error.
-  async function callFunction(name, arg = "") {
-    if (!deviceID || !token) throw new Error("Set device ID and token first (bottom of page).");
-    const res = await fetch(API + deviceID + "/" + name, {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + token },
-      body: new URLSearchParams({ arg })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-    return data.return_value;
+  // ===== Scores (saved in this browser, kept after closing the page) =====
+  function loadScores() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
   }
 
-  async function selectLevel(level) {
-    lockLevels(true);
-    show("…", "Sending " + level + " to device");
-    try {
-      const rv = await callFunction("selectLevel", level);
-      if (rv === 1) {
-        currentLevel = level; lastRound = 0;
-        show("Get ready", level.toUpperCase() + " — watch the lights!");
-      } else {
-        show("Busy", "A game is still running. Finish it or press “Play again”.");
-        lockLevels(false);
-      }
-    } catch (e) {
-      show("Error", e.message);
-      lockLevels(false);
-    }
-  }
-
-  async function resetDevice() {
-    clearPads();
-    try {
-      await callFunction("reset");
-      currentLevel = null; lastRound = 0;
-      show("Ready", "Choose a level.");
-    } catch (e) {
-      show("Error", "Reset failed: " + e.message);
-    }
-    lockLevels(false);
-  }
-
-  // ---------- Live events from the device ----------
-  // Firmware (Simon.cpp, report()) publishes event "simon" with data:
-  //   "start=easy"  game began (sets the level, even if started from another browser)
-  //   "show=RGBG"   this round's sequence; its length is the round number
-  //   "win=4"  "fail=3"  "timeout=3"  "abort"
-  function handleEvent(data) {
-    const [key, val = ""] = data.split("=");
-    switch (key) {
-      case "start":
-        currentLevel = val; lastRound = 0;
-        lockLevels(true);
-        show("Get ready", val.toUpperCase() + " — watch the lights!");
-        break;
-      case "show":
-        lastRound = val.length;
-        show("Round " + lastRound, "Memorize the sequence…");
-        playSequence(val, () => show("Round " + lastRound, "Your turn — repeat it!"));
-        break;
-      case "win":
-        clearPads();
-        show("🎉 Cleared!", "All " + val + " rounds correct.");
-        saveScore(+val, true); lockLevels(false); break;
-      case "fail":
-      case "timeout":
-        clearPads();
-        show(key === "fail" ? "Wrong button" : "Too slow",
-             "Cleared " + (+val - 1) + " round(s). Pick a level to play again.");
-        saveScore(+val - 1, false); lockLevels(false); break;
-      case "abort":
-        clearPads();
-        currentLevel = null;
-        show("Ready", "Game stopped. Choose a level.");
-        lockLevels(false); break;
-    }
-  }
-
-  function connectStream() {
-    if (stream) stream.close();
-    if (!deviceID || !token) { setConn(false, "Not configured — open Device setup below"); return; }
-    // EventSource can't send headers, so Particle accepts the token as a query param.
-    stream = new EventSource(API + deviceID + "/events/simon?access_token=" + encodeURIComponent(token));
-    stream.onopen = () => setConn(true, "Connected to device events");
-    stream.onerror = () => setConn(false, "Event stream disconnected (retrying…)");
-    stream.addEventListener("simon", (e) => {
-      try { handleEvent(JSON.parse(e.data).data); } catch (_) {}
-    });
-  }
-
-  // ---------- Leaderboard (this browser only) ----------
-  function loadBoard() { try { return JSON.parse(localStorage.getItem("simon.board")) || []; } catch { return []; } }
-  function saveScore(rounds, cleared) {
-    if (!currentLevel) return;
-    const name = $("player").value.trim() || "Anonymous";
-    const board = loadBoard();
-    board.push({ name, level: currentLevel, rounds, cleared, t: Date.now() });
-    const weight = { easy: 1, medium: 2, hard: 3 };
-    board.sort((a, b) => (weight[b.level] * 100 + b.rounds) - (weight[a.level] * 100 + a.rounds));
-    try { localStorage.setItem("simon.board", JSON.stringify(board.slice(0, 10))); } catch {}
-    currentLevel = null;
+  // Every game is kept (not only the top 10) so the averages use all the data.
+  function saveScore(score, result) {
+    if (!game) return;  // already saved, or no game was running
+    const scores = loadScores();
+    scores.push({ name: game.name, level: game.level, score, result,
+                  date: new Date().toLocaleString() });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+    game = null;
     renderBoard();
   }
-  function renderBoard() {
-    const rows = loadBoard().slice(0, 5).map((s, i) => {
-      const tr = document.createElement("tr");
-      [i + 1, s.name, s.level, s.rounds + (s.cleared ? " ✓" : "")].forEach(v => {
-        const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+
+  function fillTable(id, rows) {
+    $(id).replaceChildren(...rows.map(values => {
+      const row = document.createElement("tr");
+      values.forEach(text => {
+        const cell = document.createElement("td");
+        cell.textContent = text;  // textContent, so a name can't inject HTML
+        row.appendChild(cell);
       });
-      return tr;
-    });
-    $("board").replaceChildren(...rows);
+      return row;
+    }));
   }
 
-  // ---------- Wiring ----------
-  document.querySelectorAll(".levels button").forEach(b =>
-    b.addEventListener("click", () => selectLevel(b.dataset.level)));
-  $("reset").addEventListener("click", resetDevice);
-  $("save").addEventListener("click", () => {
-    deviceID = $("devId").value.trim() || DEFAULT_DEVICE_ID;
-    token = $("tok").value.trim() || DEFAULT_ACCESS_TOKEN;
-    localStorage.setItem("simon.deviceID", deviceID);
-    localStorage.setItem("simon.token", token);
-    $("setup").open = false;
-    connectStream();
+  function median(nums) {
+    const s = [...nums].sort((a, b) => a - b), mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  function renderBoard() {
+    const scores = loadScores();
+    // Leaderboard: highest score first; on a tie, whoever got it first ranks higher.
+    const top = [...scores].sort((a, b) => b.score - a.score).slice(0, 10);
+    fillTable("board", top.map((s, i) => [i + 1, s.name, s.level, s.score, s.date]));
+
+    // Stats per level.
+    fillTable("stats", Object.keys(LEVEL_LENGTH).map(level => {
+      const list = scores.filter(s => s.level === level).map(s => s.score);
+      if (!list.length) return [level, 0, "–", "–", "–"];
+      const avg = list.reduce((a, b) => a + b, 0) / list.length;
+      const done = list.filter(v => v === LEVEL_LENGTH[level]).length;
+      return [level, list.length, avg.toFixed(2), median(list),
+              Math.round(100 * done / list.length) + "%"];
+    }));
+  }
+
+  function exportCsv() {
+    const quote = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [["name", "level", "level_length", "score", "result", "date"].join(",")];
+    loadScores().forEach(s => lines.push(
+      [s.name, s.level, LEVEL_LENGTH[s.level], s.score, s.result || "", s.date].map(quote).join(",")));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    link.download = "simon-scores.csv";
+    link.click();
+  }
+
+  // ===== Talking to the Photon =====
+  async function startGame(level) {
+    const name = $("name").value.trim();
+    if (!name) { setStatus("Name needed", "Type your name first."); $("name").focus(); return; }
+
+    setPlaying(true);
+    setStatus("…", "Sending " + level + " to the device");
+    try {
+      const res = await fetch(API + "/selectLevel", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + TOKEN },
+        body: new URLSearchParams({ arg: level })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      if (data.return_value !== 1) throw new Error("A game is still running on the board.");
+      game = { name, level };
+      setStatus("Get ready", name + " — " + level.toUpperCase() + ". Watch the lights!");
+    } catch (err) {
+      setPlaying(false);
+      setStatus("Error", err.message);
+    }
+  }
+
+  function clearPads() {
+    padTimers.forEach(clearTimeout);
+    document.querySelectorAll(".pad").forEach(p => p.classList.remove("on"));
+  }
+
+  // Events from Simon.cpp: ready, start=easy, show=RGBY, win=10, fail=3, timeout=3
+  function handleEvent(text) {
+    const [type, value] = text.split("=");
+    if (type === "ready") {
+      // The board was just reset or powered on. A game cut off by the reset has no
+      // result, so it is not saved; unlock the page so the next player can start.
+      clearPads();
+      setStatus("Board ready", game ? "The board was reset, so that game was not saved. Choose a level."
+                                    : "Choose a level.");
+      game = null;
+      setPlaying(false);
+    } else if (type === "start") {
+      // Game started somewhere else (e.g. another browser): still record it.
+      if (!game) game = { name: $("name").value.trim() || "Guest", level: value };
+      setPlaying(true);
+    } else if (type === "show") {
+      setStatus("Round " + value.length, "Memorize the sequence…");
+      playPads(value);
+    } else if (type === "win" || type === "fail" || type === "timeout") {
+      clearPads();
+      const score = type === "win" ? Number(value) : Number(value) - 1;  // rounds cleared
+      const title = { win: "🎉 Cleared!", fail: "Wrong button", timeout: "Too slow" }[type];
+      setStatus(title, "Score: " + score + ". Choose a level to play again.");
+      saveScore(score, type);
+      setPlaying(false);
+    }
+  }
+
+  // EventSource can't send headers, so Particle accepts the token in the URL.
+  const events = new EventSource(API + "/events/simon?access_token=" + TOKEN);
+  events.onopen = () => $("conn").textContent = "· connected";
+  events.onerror = () => $("conn").textContent = "· disconnected (retrying…)";
+  events.addEventListener("simon", e => handleEvent(JSON.parse(e.data).data));
+
+  // ===== Buttons =====
+  levelButtons.forEach(b => b.addEventListener("click", () => startGame(b.dataset.level)));
+  $("export").addEventListener("click", exportCsv);
+  $("clear").addEventListener("click", () => {
+    if (confirm("Delete all saved scores?")) { localStorage.removeItem(STORAGE_KEY); renderBoard(); }
   });
-  $("devId").value = deviceID;
-  if (!token) $("setup").open = true;
   renderBoard();
-  connectStream();
-  show("Ready", "Choose a level.");
 </script>
 </body>
 </html>
