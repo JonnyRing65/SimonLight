@@ -28,4 +28,4 @@ Hardware components:
 - 2 220 ohm resistors
 
 Circuit diagram:
-
+![Image contains a full design of the circuit our group created with four LEDs and four buttons](images/photon2_circuit_corrected.png)
