@@ -16,8 +16,8 @@ Stretch: We also plan on developing an algorithm that creates levels with a diff
 To incorporate reaction-time testing into the memory assessment, the patient will be required to wait for an audible buzzer before reproducing the color sequence. The device will measure the time between the buzzer and the patient's first button press, providing an additional measurement of their reaction time alongside their memory performance.
 
 List of project files:
-levelSelector.html
-Simon.cpp
+- levelSelector.html
+- Simon.cpp
 
 Hardware components:
 - 4 LED lights
@@ -28,4 +28,4 @@ Hardware components:
 - 2 220 ohm resistors
 
 Circuit diagram:
-![Image contains a full design of the circuit our group created with four LEDs and four buttons](images/photon2_circuit_corrected.png)
+![Image contains a full design of the circuit our group created with four LEDs and four buttons](Simon/src/images/photon2_circuit_corrected.png)
